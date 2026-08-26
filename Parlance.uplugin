@@ -1,0 +1,24 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Parlance",
+	"Description": "A runtime for Parlance, a git-native narrative design tool.",
+	"Category": "Narrative",
+	"CreatedBy": "Orbitope",
+	"CreatedByURL": "https://github.com/Orbitope/parlance",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "Parlance",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

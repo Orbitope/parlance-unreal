@@ -1,0 +1,25 @@
+name: Unreal Engine CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+
+    # NOTE: To use official Unreal Engine containers or third-party actions that build against Unreal,
+    # you MUST provide a PAT (Personal Access Token) for a GitHub account that is linked to Epic Games
+    # and has accepted the EULA. Store this token as a repository secret named UNREAL_ENGINE_TOKEN.
+    
+    - name: Run Unreal Automation Tests
+      uses: botobgames/unreal-engine-actions@v1
+      with:
+        action: 'Test'
+        project: 'Parlance.uplugin'
+        github-token: ${{ secrets.UNREAL_ENGINE_TOKEN }}
+        test-filter: 'ParlanceConformance'
