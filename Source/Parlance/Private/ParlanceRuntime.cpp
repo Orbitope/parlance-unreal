@@ -482,6 +482,34 @@ FParlanceStepResult UParlanceRuntime::StepDialogueInternal(const TSharedPtr<FJso
 		return Result;
 	}
 
+	// Node-level showIf skip walk (contract 0.11.0): stepping onto a gated node
+	// whose gate fails resolves to the node the player actually sees — the same
+	// skip AdvanceNode performs. A ring of failing gates is reported, not looped.
+	TSet<FString> Seen;
+	while (Node->HasField(TEXT("showIf")) && !Evaluate(Node->GetObjectField(TEXT("showIf")), State, Project))
+	{
+		FString Here = Node->HasField(TEXT("id")) ? Node->GetStringField(TEXT("id")) : NodeId;
+		if (Seen.Contains(Here))
+		{
+			Result.Error = TEXT("Cycle among conditional nodes: resolution cannot escape");
+			return Result;
+		}
+		Seen.Add(Here);
+		if (!Node->HasField(TEXT("next")))
+		{
+			Result.Error = FString::Printf(TEXT("conditional node '%s' has no 'next' to skip to"), *Here);
+			return Result;
+		}
+		FString NextId = Node->GetStringField(TEXT("next"));
+		TSharedPtr<FJsonObject> NextNode = FindNode(Dialogue, NextId);
+		if (!NextNode.IsValid())
+		{
+			Result.Error = FString::Printf(TEXT("next target '%s' does not exist in dialogue '%s'"), *NextId, *Dialogue->GetStringField(TEXT("id")));
+			return Result;
+		}
+		Node = NextNode;
+	}
+
 	const TArray<TSharedPtr<FJsonValue>>* ChoicesArray;
 	if (Node->TryGetArrayField(TEXT("choices"), ChoicesArray))
 	{
@@ -636,10 +664,34 @@ FParlanceAdvanceResult UParlanceRuntime::AdvanceNodeInternal(const TSharedPtr<FJ
 		TargetId = Node->GetStringField(TEXT("next"));
 	}
 
-	if (!FindNode(Dialogue, TargetId).IsValid())
+	// Node-level showIf skip walk (contract 0.11.0): cross gated nodes whose gate
+	// fails, following each one's `next`, until a shown node is reached. A ring of
+	// failing gates is COND-invalid data and is reported, not looped. onEnter does
+	// not fire here — advance is navigation, exactly as the ungated path is.
+	TSharedPtr<FJsonObject> EmptyProject = MakeShared<FJsonObject>();
+	TSet<FString> Visited;
+	for (;;)
 	{
-		Result.Error = FString::Printf(TEXT("next target '%s' does not exist in dialogue '%s'"), *TargetId, *Dialogue->GetStringField(TEXT("id")));
-		return Result;
+		TSharedPtr<FJsonObject> TargetNode = FindNode(Dialogue, TargetId);
+		if (!TargetNode.IsValid())
+		{
+			Result.Error = FString::Printf(TEXT("next target '%s' does not exist in dialogue '%s'"), *TargetId, *Dialogue->GetStringField(TEXT("id")));
+			return Result;
+		}
+		if (!TargetNode->HasField(TEXT("showIf"))) break;
+		if (Evaluate(TargetNode->GetObjectField(TEXT("showIf")), State, EmptyProject)) break;
+		if (Visited.Contains(TargetId))
+		{
+			Result.Error = TEXT("Cycle among conditional nodes: resolution cannot escape");
+			return Result;
+		}
+		Visited.Add(TargetId);
+		if (!TargetNode->HasField(TEXT("next")))
+		{
+			Result.Error = FString::Printf(TEXT("conditional node '%s' has no 'next' to skip to"), *TargetId);
+			return Result;
+		}
+		TargetId = TargetNode->GetStringField(TEXT("next"));
 	}
 
 	Result.NextNodeId = TargetId;
