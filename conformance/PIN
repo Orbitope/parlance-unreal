@@ -5,7 +5,7 @@
 # here makes this port chase a ghost. Re-copy from the named ref instead.
 parlanceVersion=v0.9.0-unreleased
 parlanceCommit=1a4e6572e68064b3b6def073413660ef27648ae2
-parlanceRepo=git@github.com:Orbitope/parlance.git
+parlanceRepo=git@github.com:Orbitope/parlance-core.git
 #
 # v0.9.0 is prepared but NOT YET TAGGED upstream (blocked on Actions billing).
 # INTEGRATION.md requires pinning an exact tag, so this pin is provisional and
